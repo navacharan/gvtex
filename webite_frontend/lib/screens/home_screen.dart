@@ -11,6 +11,7 @@ import 'contact_page.dart';
 import 'product_detail_screen.dart';
 import 'shop_page.dart';
 import '../widgets/auth_dialog.dart';
+import '../widgets/gvtex_chat_widget.dart';
 import '../widgets/gvtex_footer.dart';
 import '../widgets/gvtex_header.dart';
 import '../widgets/product_card.dart';
@@ -125,10 +126,14 @@ class _HomeScreenState extends State<HomeScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('${product.name} added to cart'),
-        duration: const Duration(seconds: 2),
+        duration: const Duration(seconds: 3),
+        showCloseIcon: true,
         action: SnackBarAction(
           label: 'VIEW CART',
-          onPressed: _openCart,
+          onPressed: () {
+            ScaffoldMessenger.of(context).hideCurrentSnackBar();
+            _openCart();
+          },
         ),
       ),
     );
@@ -309,19 +314,17 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                           itemBuilder: (context, index) {
                             final product = products[index];
-                            final isWishlisted =
-                                _wishlistIds.contains(product.id);
+                            final isWishlisted = widget.cartState.favoriteIds
+                                .contains(product.id);
                             return _PremiumProductCard(
                               product: product,
                               isWishlisted: isWishlisted,
-                              onToggleWishlist: () {
-                                setState(() {
-                                  if (isWishlisted) {
-                                    _wishlistIds.remove(product.id);
-                                  } else {
-                                    _wishlistIds.add(product.id);
-                                  }
-                                });
+                              onToggleWishlist: () async {
+                                if (!widget.cartState.isLoggedIn) {
+                                  await _showAuthDialog();
+                                  if (!widget.cartState.isLoggedIn) return;
+                                }
+                                await widget.cartState.toggleFavorite(product);
                               },
                               onTap: () {
                                 Navigator.of(context).push(

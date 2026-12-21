@@ -3,7 +3,7 @@ import 'package:http/http.dart' as http;
 import '../models/product.dart';
 
 class ApiService {
-  static const String baseUrl = 'https://lingo-early-busily.ngrok-free.dev';
+  static const String baseUrl = 'http://localhost:8000';
   static const Map<String, String> _headers = {
     'Content-Type': 'application/json',
     'ngrok-skip-browser-warning': 'true',
@@ -116,6 +116,8 @@ class ApiService {
     double? latitude,
     double? longitude,
     required String paymentMethod,
+    String paymentStatus = 'Unpaid',
+    String? paymentId,
     required List<CartItem> items,
   }) async {
     final res = await http.post(
@@ -131,6 +133,8 @@ class ApiService {
         'latitude': latitude,
         'longitude': longitude,
         'payment_method': paymentMethod,
+        'payment_status': paymentStatus,
+        if (paymentId != null) 'payment_id': paymentId,
         'items': items
             .map((i) => {
                   'product_id': i.product.id,
@@ -199,5 +203,88 @@ class ApiService {
       throw Exception(err['detail'] ?? 'Login failed');
     }
     return jsonDecode(res.body) as Map<String, dynamic>;
+  }
+
+  static Future<Map<String, dynamic>> createPaymentOrder(
+      double amountInr) async {
+    final res = await http.post(
+      Uri.parse('$baseUrl/api/payments/create-order'),
+      headers: _headers,
+      body: jsonEncode({'amount_inr': amountInr}),
+    );
+    if (res.statusCode != 200) {
+      throw Exception('Failed to create payment order (${res.statusCode})');
+    }
+    return jsonDecode(res.body) as Map<String, dynamic>;
+  }
+
+  static Future<void> verifyPayment({
+    required String orderId,
+    required String paymentId,
+    required String signature,
+  }) async {
+    final res = await http.post(
+      Uri.parse('$baseUrl/api/payments/verify'),
+      headers: _headers,
+      body: jsonEncode({
+        'razorpay_order_id': orderId,
+        'razorpay_payment_id': paymentId,
+        'razorpay_signature': signature,
+      }),
+    );
+    if (res.statusCode != 200) {
+      throw Exception('Payment verification failed');
+    }
+  }
+
+  static Future<List<Product>> fetchFavorites(String sessionId) async {
+    final res = await http.get(
+      Uri.parse('$baseUrl/api/favorites/$sessionId'),
+      headers: _headers,
+    );
+    if (res.statusCode != 200) {
+      throw Exception('Failed to load favorites (${res.statusCode})');
+    }
+    final List<dynamic> data = jsonDecode(res.body) as List<dynamic>;
+    return data
+        .where((e) => e['product'] != null)
+        .map((e) => Product.fromJson(e['product'] as Map<String, dynamic>))
+        .toList();
+  }
+
+  static Future<bool> toggleFavorite({
+    required String sessionId,
+    required String productId,
+    String? customerName,
+    String? customerPhone,
+  }) async {
+    final res = await http.post(
+      Uri.parse('$baseUrl/api/favorites/toggle'),
+      headers: _headers,
+      body: jsonEncode({
+        'session_id': sessionId,
+        'product_id': productId,
+        if (customerName != null) 'customer_name': customerName,
+        if (customerPhone != null) 'customer_phone': customerPhone,
+      }),
+    );
+    if (res.statusCode != 200) {
+      throw Exception('Failed to toggle favorite');
+    }
+    final data = jsonDecode(res.body) as Map<String, dynamic>;
+    return data['favorited'] as bool? ?? false;
+  }
+
+  static Future<String> sendChatMessage(String message) async {
+    final res = await http.post(
+      Uri.parse('$baseUrl/api/chat'),
+      headers: _headers,
+      body: jsonEncode({'message': message}),
+    );
+    if (res.statusCode != 200) {
+      throw Exception('Chat error (${res.statusCode})');
+    }
+    final data = jsonDecode(res.body) as Map<String, dynamic>;
+    return data['reply'] as String? ?? 'Sorry, please try again.';
   }
 }

@@ -135,13 +135,13 @@ class GvtexFooter extends StatelessWidget {
                                 letterSpacing: 1)),
                         SizedBox(height: 10),
                         Text(
-                          'Shop No 186, Near Railway Station,\nMahatma Gandhi Cloth Market, Hyerpet,\nChirala-523155, Andhra Pradesh',
+                          'Shop No 186, MGC Market,\nNear Boys High School, Chirala,\nBapatla District, Andhra Pradesh - 523155',
                           style: TextStyle(
                               color: Colors.white70, fontSize: 13, height: 1.5),
                         ),
                         SizedBox(height: 8),
                         Text(
-                          'Phone / WhatsApp: +91 8297610921',
+                          'Call: +91 8297610921 / +91 9291759532\nWhatsApp: +91 6300868164',
                           style: TextStyle(
                               color: AppTheme.accent,
                               fontWeight: FontWeight.w700,

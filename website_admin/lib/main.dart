@@ -187,6 +187,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
   List<Map<String, dynamic>> _carts = [];
   List<Map<String, dynamic>> _products = [];
   List<Map<String, dynamic>> _categories = [];
+  List<Map<String, dynamic>> _favorites = [];
 
   @override
   void initState() {
@@ -205,6 +206,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
         AdminApiService.fetchActiveCarts(),
         AdminApiService.fetchProducts(),
         AdminApiService.fetchCategories(),
+        AdminApiService.fetchFavorites(),
       ]);
       if (!mounted) return;
       setState(() {
@@ -212,6 +214,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
         _carts = results[1];
         _products = results[2];
         _categories = results[3];
+        _favorites = results[4];
         _loading = false;
       });
     } catch (e) {
@@ -372,6 +375,10 @@ class _AdminDashboardState extends State<AdminDashboard> {
             icon: const Icon(Icons.inventory_2_outlined),
             label: 'Products (${_products.length})',
           ),
+          NavigationDestination(
+            icon: const Icon(Icons.favorite_outline),
+            label: 'Favorites (${_favorites.length})',
+          ),
         ],
       ),
       body: _loading
@@ -399,6 +406,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                     _buildOrdersTab(),
                     _buildCartsTab(),
                     _buildProductsTab(),
+                    _buildFavoritesTab(),
                   ],
                 ),
     );
@@ -449,7 +457,8 @@ class _AdminDashboardState extends State<AdminDashboard> {
                     ),
                   ],
                 ),
-                Text('Phone: ${o['customer_phone']}  •  ${o['payment_method']}'),
+                Text(
+                    'Phone: ${o['customer_phone']}  •  ${o['payment_method']}  •  ${o['payment_status'] ?? 'Unpaid'}${o['payment_id'] != null ? ' (${o['payment_id']})' : ''}'),
                 Text('Address: ${o['address']}, ${o['city']} - ${o['pincode']}'),
                 if (o['latitude'] != null && o['longitude'] != null)
                   Text(
@@ -495,9 +504,22 @@ class _AdminDashboardState extends State<AdminDashboard> {
               'Size: ${c['selected_size']}  •  Color: ${c['selected_color']}',
             ),
             isThreeLine: true,
-            trailing: Text(
-              'Qty: ${c['quantity']}',
-              style: const TextStyle(fontWeight: FontWeight.w700),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Qty: ${c['quantity']}',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.delete_outline,
+                      color: Colors.redAccent),
+                  onPressed: () async {
+                    await AdminApiService.deleteCartItem(c['id'] as int);
+                    _refreshAll();
+                  },
+                ),
+              ],
             ),
           ),
         );
@@ -532,6 +554,37 @@ class _AdminDashboardState extends State<AdminDashboard> {
       ),
     );
     if (added == true) _refreshAll();
+  }
+
+  Widget _buildFavoritesTab() {
+    if (_favorites.isEmpty) {
+      return const Center(child: Text('No customer favorites yet.'));
+    }
+    return ListView.separated(
+      padding: const EdgeInsets.all(16),
+      itemCount: _favorites.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 8),
+      itemBuilder: (context, index) {
+        final f = _favorites[index];
+        final p = f['product'] as Map<String, dynamic>?;
+        return Card(
+          child: ListTile(
+            leading: const Icon(Icons.favorite, color: Colors.redAccent),
+            title: Text(p?['name'] ?? f['product_id']),
+            subtitle: Text(
+              'Customer: ${f['customer_name'] ?? 'Guest'} (${f['customer_phone'] ?? f['session_id']})',
+            ),
+            trailing: IconButton(
+              icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+              onPressed: () async {
+                await AdminApiService.deleteFavorite(f['id'] as int);
+                _refreshAll();
+              },
+            ),
+          ),
+        );
+      },
+    );
   }
 
   Widget _buildProductsTab() {

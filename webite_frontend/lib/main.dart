@@ -6,6 +6,7 @@ import 'screens/home_screen.dart';
 import 'screens/shop_page.dart';
 import 'state/cart_state.dart';
 import 'theme/app_theme.dart';
+import 'widgets/gvtex_chat_widget.dart';
 
 void main() {
   runApp(const GvtexApp());
@@ -20,6 +21,8 @@ class GvtexApp extends StatefulWidget {
 
 class _GvtexAppState extends State<GvtexApp> {
   final CartState _cartState = CartState();
+  double _chatRight = 20;
+  double _chatBottom = 20;
 
   @override
   Widget build(BuildContext context) {
@@ -27,6 +30,29 @@ class _GvtexAppState extends State<GvtexApp> {
       title: 'gvtex — Quality Textiles & Handlooms',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
+      builder: (context, child) {
+        return Stack(
+          children: [
+            if (child != null) child,
+            Positioned(
+              right: _chatRight,
+              bottom: _chatBottom,
+              child: Listener(
+                onPointerMove: (event) {
+                  setState(() {
+                    _chatRight = (_chatRight - event.delta.dx).clamp(8.0, 1200.0);
+                    _chatBottom = (_chatBottom - event.delta.dy).clamp(8.0, 800.0);
+                  });
+                },
+                child: const Material(
+                  type: MaterialType.transparency,
+                  child: GvtexChatWidget(),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
       initialRoute: '/',
       onGenerateRoute: (settings) {
         switch (settings.name) {

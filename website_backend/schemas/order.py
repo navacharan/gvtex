@@ -22,6 +22,8 @@ class OrderCreate(BaseModel):
     latitude: Optional[float] = None
     longitude: Optional[float] = None
     payment_method: str
+    payment_status: str = "Unpaid"
+    payment_id: Optional[str] = None
     items: List[OrderItemCreate]
 
 
@@ -42,6 +44,8 @@ class OrderOut(BaseModel):
     latitude: Optional[float] = None
     longitude: Optional[float] = None
     payment_method: str
+    payment_status: str = "Unpaid"
+    payment_id: Optional[str] = None
     subtotal: float
     delivery_fee: float
     grand_total: float

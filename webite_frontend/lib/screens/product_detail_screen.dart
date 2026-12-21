@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:web/web.dart' as web;
 import '../models/product.dart';
 import '../state/cart_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/auth_dialog.dart';
 import 'cart_screen.dart';
 
 class ProductDetailScreen extends StatefulWidget {
@@ -235,19 +237,27 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton.icon(
-                    onPressed: () {
-                      widget.cartState.addToCart(
+                    onPressed: () async {
+                      if (!widget.cartState.isLoggedIn) {
+                        await showLuxuryAuthDialog(context, widget.cartState);
+                        if (!widget.cartState.isLoggedIn) return;
+                      }
+                      await widget.cartState.addToCart(
                         p,
                         size: _selectedSize,
                         color: _selectedColor,
                         quantity: _quantity,
                       );
+                      if (!context.mounted) return;
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text('${p.name} added to cart'),
+                          showCloseIcon: true,
                           action: SnackBarAction(
                             label: 'GO TO CART',
                             onPressed: () {
+                              ScaffoldMessenger.of(context)
+                                  .hideCurrentSnackBar();
                               Navigator.of(context).push(
                                 MaterialPageRoute(
                                   builder: (_) =>
@@ -263,6 +273,21 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     label: Text(
                       'Add to Cart  •  ₹${(p.price * _quantity).toStringAsFixed(0)}',
                     ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: () {
+                      final msg = Uri.encodeComponent(
+                        'Hi gvtex, I want to enquire about ${p.name} (₹${p.price.toStringAsFixed(0)}, Size: $_selectedSize, Color: $_selectedColor).',
+                      );
+                      web.window.open(
+                          'https://wa.me/916300868164?text=$msg', '_blank');
+                    },
+                    icon: const Icon(Icons.chat, color: Color(0xFF15803D)),
+                    label: const Text('Enquire on WhatsApp'),
                   ),
                 ),
               ],

@@ -7,6 +7,10 @@ class CartState extends ChangeNotifier {
   String? _customerName;
   String? _customerPhone;
   final List<CartItem> _items = [];
+  final List<Product> _favorites = [];
+
+  List<Product> get favorites => List.unmodifiable(_favorites);
+  Set<String> get favoriteIds => _favorites.map((p) => p.id).toSet();
 
   String get sessionId => _sessionId;
   String? get customerName => _customerName;
@@ -43,13 +47,35 @@ class CartState extends ChangeNotifier {
   Future<void> loadFromBackend() async {
     try {
       final fetched = await ApiService.fetchCart(sessionId);
+      final favs = await ApiService.fetchFavorites(sessionId);
       _items
         ..clear()
         ..addAll(fetched);
+      _favorites
+        ..clear()
+        ..addAll(favs);
       notifyListeners();
     } catch (_) {
       // Keep local state if backend is temporarily unreachable
     }
+  }
+
+  Future<void> toggleFavorite(Product product) async {
+    final exists = _favorites.any((p) => p.id == product.id);
+    if (exists) {
+      _favorites.removeWhere((p) => p.id == product.id);
+    } else {
+      _favorites.add(product);
+    }
+    notifyListeners();
+    try {
+      await ApiService.toggleFavorite(
+        sessionId: sessionId,
+        productId: product.id,
+        customerName: _customerName,
+        customerPhone: _customerPhone,
+      );
+    } catch (_) {}
   }
 
   Future<void> addToCart(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:web/web.dart' as web;
 import '../state/cart_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/gvtex_footer.dart';
@@ -39,19 +40,34 @@ class ContactPage extends StatelessWidget {
           icon: Icons.location_on_outlined,
           title: 'Shop Address',
           detail:
-              'Shop No 186, Near Railway Station,\nMahatma Gandhi Cloth Market, Hyerpet,\nChirala-523155, Andhra Pradesh',
+              'Shop No 186, MGC Market,\nNear Boys High School, Chirala,\nBapatla District, Andhra Pradesh - 523155',
         ),
         const SizedBox(height: 16),
         const _ContactRow(
           icon: Icons.phone_outlined,
           title: 'Phone & WhatsApp',
-          detail: '+91 8297610921 (Wholesale & Retail Enquiries)',
+          detail:
+              'Call: +91 8297610921 / +91 9291759532\nWhatsApp: +91 6300868164',
         ),
         const SizedBox(height: 16),
         const _ContactRow(
           icon: Icons.access_time,
           title: 'Business Hours',
           detail: 'Open Daily: 9:30 AM – 9:30 PM',
+        ),
+        const SizedBox(height: 20),
+        ElevatedButton.icon(
+          onPressed: () {
+            final msg = Uri.encodeComponent(
+                'Hi gvtex, I would like to enquire about your textiles.');
+            web.window.open('https://wa.me/916300868164?text=$msg', '_blank');
+          },
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFF15803D),
+            foregroundColor: Colors.white,
+          ),
+          icon: const Icon(Icons.chat),
+          label: const Text('Chat on WhatsApp'),
         ),
       ],
     );

@@ -92,4 +92,26 @@ class AdminApiService {
       throw Exception('Failed to delete category (${res.statusCode})');
     }
   }
+
+  static Future<void> deleteCartItem(int itemId) async {
+    final res = await http.delete(Uri.parse('$baseUrl/api/cart/$itemId'));
+    if (res.statusCode != 200) {
+      throw Exception('Failed to remove cart item (${res.statusCode})');
+    }
+  }
+
+  static Future<List<Map<String, dynamic>>> fetchFavorites() async {
+    final res = await http.get(Uri.parse('$baseUrl/api/admin/favorites'));
+    if (res.statusCode != 200) {
+      throw Exception('Failed to load favorites (${res.statusCode})');
+    }
+    return List<Map<String, dynamic>>.from(jsonDecode(res.body) as List);
+  }
+
+  static Future<void> deleteFavorite(int favId) async {
+    final res = await http.delete(Uri.parse('$baseUrl/api/favorites/$favId'));
+    if (res.statusCode != 200) {
+      throw Exception('Failed to remove favorite (${res.statusCode})');
+    }
+  }
 }

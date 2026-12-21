@@ -41,6 +41,28 @@
     For more details:
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  <script>
+    window.openGvtexRazorpay = function(keyId, orderId, amount, name, phone, onSuccess, onError) {
+      var rzp = new Razorpay({
+        key: keyId,
+        amount: amount,
+        currency: 'INR',
+        name: 'gvtex',
+        description: 'Quality Textiles & Handlooms',
+        order_id: orderId,
+        prefill: { name: name, contact: phone },
+        theme: { color: '#6B1D2F' },
+        handler: function(res) {
+          onSuccess(res.razorpay_order_id, res.razorpay_payment_id, res.razorpay_signature);
+        }
+      });
+      rzp.on('payment.failed', function(res) {
+        onError(res.error && res.error.description ? res.error.description : 'Payment failed');
+      });
+      rzp.open();
+    };
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

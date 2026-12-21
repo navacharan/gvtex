@@ -1,3 +1,6 @@
+from dotenv import load_dotenv
+load_dotenv()
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -7,7 +10,10 @@ from api import (
     categories_router,
     customers_router,
     orders_router,
+    payments_router,
     products_router,
+    favorites_router,
+    chat_router,
 )
 from database import Base, SessionLocal, engine, ensure_database_exists
 from seed import seed_products
@@ -45,3 +51,6 @@ app.include_router(orders_router)
 app.include_router(admin_router)
 app.include_router(customers_router)
 app.include_router(categories_router)
+app.include_router(payments_router)
+app.include_router(favorites_router)
+app.include_router(chat_router)

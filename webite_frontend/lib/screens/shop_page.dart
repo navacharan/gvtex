@@ -3,6 +3,7 @@ import '../models/product.dart';
 import '../services/api_service.dart';
 import '../state/cart_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/auth_dialog.dart';
 import '../widgets/gvtex_footer.dart';
 import '../widgets/gvtex_header.dart';
 import '../widgets/product_card.dart';
@@ -354,18 +355,18 @@ class _ShopPageState extends State<ShopPage> {
                               ),
                               itemBuilder: (context, idx) {
                                 final p = items[idx];
-                                final wish = _wishlistIds.contains(p.id);
+                                final wish =
+                                    widget.cartState.favoriteIds.contains(p.id);
                                 return PremiumProductCard(
                                   product: p,
                                   isWishlisted: wish,
-                                  onToggleWishlist: () {
-                                    setState(() {
-                                      if (wish) {
-                                        _wishlistIds.remove(p.id);
-                                      } else {
-                                        _wishlistIds.add(p.id);
-                                      }
-                                    });
+                                  onToggleWishlist: () async {
+                                    if (!widget.cartState.isLoggedIn) {
+                                      await showLuxuryAuthDialog(
+                                          context, widget.cartState);
+                                      if (!widget.cartState.isLoggedIn) return;
+                                    }
+                                    await widget.cartState.toggleFavorite(p);
                                   },
                                   onTap: () {
                                     Navigator.of(context).push(
@@ -378,14 +379,23 @@ class _ShopPageState extends State<ShopPage> {
                                     );
                                   },
                                   onAdd: () async {
+                                    if (!widget.cartState.isLoggedIn) {
+                                      await showLuxuryAuthDialog(
+                                          context, widget.cartState);
+                                      if (!widget.cartState.isLoggedIn) return;
+                                    }
                                     await widget.cartState.addToCart(p);
                                     if (!context.mounted) return;
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       SnackBar(
-                                        content: Text('${p.name} added to cart'),
+                                        content:
+                                            Text('${p.name} added to cart'),
+                                        showCloseIcon: true,
                                         action: SnackBarAction(
                                           label: 'VIEW CART',
                                           onPressed: () {
+                                            ScaffoldMessenger.of(context)
+                                                .hideCurrentSnackBar();
                                             Navigator.of(context).push(
                                               MaterialPageRoute(
                                                 builder: (_) => CartScreen(

@@ -23,6 +23,8 @@ def create_order(db: Session, payload: OrderCreate) -> Order:
         latitude=payload.latitude,
         longitude=payload.longitude,
         payment_method=payload.payment_method,
+        payment_status=payload.payment_status,
+        payment_id=payload.payment_id,
         subtotal=subtotal,
         delivery_fee=delivery_fee,
         grand_total=grand_total,

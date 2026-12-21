@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import '../state/cart_state.dart';
 import '../theme/app_theme.dart';
 import '../screens/cart_screen.dart';
+import '../screens/favorites_page.dart';
 import '../screens/shop_page.dart';
 import '../screens/track_order_screen.dart';
+import 'auth_dialog.dart';
 
 class GvtexHeader extends StatelessWidget implements PreferredSizeWidget {
   final String activeRoute;
@@ -304,11 +306,39 @@ class GvtexHeader extends StatelessWidget implements PreferredSizeWidget {
                   const Spacer(),
 
                 // Right Actions
-                IconButton(
-                  onPressed: () => _openSearchDialog(context),
-                  tooltip: 'Search',
-                  icon: const Icon(Icons.search, color: _charcoal, size: 20),
-                ),
+                if (isDesktop)
+                  SizedBox(
+                    width: 230,
+                    height: 38,
+                    child: TextField(
+                      onSubmitted: (_) =>
+                          Navigator.of(context).pushNamed('/shop'),
+                      style: const TextStyle(fontSize: 12.5),
+                      decoration: InputDecoration(
+                        hintText: 'Search textiles...',
+                        prefixIcon: const Icon(Icons.search,
+                            color: _charcoal, size: 17),
+                        contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 0),
+                        filled: true,
+                        fillColor: Colors.white,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(20),
+                          borderSide: BorderSide(color: _gold.withOpacity(0.5)),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(20),
+                          borderSide: BorderSide(color: _gold.withOpacity(0.5)),
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  IconButton(
+                    onPressed: () => _openSearchDialog(context),
+                    tooltip: 'Search',
+                    icon: const Icon(Icons.search, color: _charcoal, size: 20),
+                  ),
                 AnimatedBuilder(
                   animation: cartState,
                   builder: (context, _) {
@@ -328,8 +358,7 @@ class GvtexHeader extends StatelessWidget implements PreferredSizeWidget {
                     }
                     return TextButton.icon(
                       onPressed: onLoginTap ??
-                          () => Navigator.of(context)
-                              .pushNamedAndRemoveUntil('/', (r) => false),
+                          () => showLuxuryAuthDialog(context, cartState),
                       icon: const Icon(Icons.person_outline,
                           color: _charcoal, size: 19),
                       label: width >= 700
@@ -354,7 +383,35 @@ class GvtexHeader extends StatelessWidget implements PreferredSizeWidget {
                   },
                   tooltip: 'Track Order',
                   icon: const Icon(Icons.local_shipping_outlined,
-                      color: _charcoal, size: 20),
+                      color: _charcoal, size: 23),
+                ),
+                AnimatedBuilder(
+                  animation: cartState,
+                  builder: (context, _) {
+                    final favCount = cartState.favoriteIds.length;
+                    return IconButton(
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => FavoritesPage(cartState: cartState),
+                          ),
+                        );
+                      },
+                      tooltip: 'Favorites',
+                      icon: Badge(
+                        isLabelVisible: favCount > 0,
+                        label: Text('$favCount'),
+                        backgroundColor: _maroon,
+                        child: Icon(
+                          favCount > 0
+                              ? Icons.favorite
+                              : Icons.favorite_border,
+                          color: favCount > 0 ? Colors.redAccent : _charcoal,
+                          size: 23,
+                        ),
+                      ),
+                    );
+                  },
                 ),
                 AnimatedBuilder(
                   animation: cartState,
@@ -374,7 +431,7 @@ class GvtexHeader extends StatelessWidget implements PreferredSizeWidget {
                         label: Text('$count'),
                         backgroundColor: _maroon,
                         child: const Icon(Icons.shopping_bag_outlined,
-                            color: _charcoal, size: 20),
+                            color: _charcoal, size: 23),
                       ),
                     );
                   },
@@ -439,7 +496,7 @@ class _LuxuryNavItemState extends State<_LuxuryNavItem> {
             style: TextStyle(
               color: widget.active ? maroon : (_hovered ? maroon : charcoal),
               fontWeight: widget.active ? FontWeight.w700 : FontWeight.w500,
-              fontSize: 13.5,
+              fontSize: 15,
               letterSpacing: 0.4,
             ),
           ),

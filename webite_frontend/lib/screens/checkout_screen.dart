@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:js_interop';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:http/http.dart' as http;
@@ -6,6 +8,17 @@ import 'package:latlong2/latlong.dart';
 import '../services/api_service.dart';
 import '../state/cart_state.dart';
 import '../theme/app_theme.dart';
+
+@JS('openGvtexRazorpay')
+external void _openGvtexRazorpay(
+  String keyId,
+  String orderId,
+  int amount,
+  String name,
+  String phone,
+  JSFunction onSuccess,
+  JSFunction onError,
+);
 
 class CheckoutScreen extends StatefulWidget {
   final CartState cartState;
@@ -87,6 +100,51 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final total = widget.cartState.grandTotal.toStringAsFixed(0);
     final customerName = _nameCtrl.text.trim();
     int? orderId;
+    String paymentStatus = 'Unpaid';
+    String? paymentId;
+
+    if (_paymentMethod == 'Razorpay (UPI / Cards / NetBanking)') {
+      try {
+        final rzpOrder =
+            await ApiService.createPaymentOrder(widget.cartState.grandTotal);
+        final completer = Completer<Map<String, String>>();
+        _openGvtexRazorpay(
+          rzpOrder['key_id'] as String,
+          rzpOrder['order_id'] as String,
+          rzpOrder['amount'] as int,
+          customerName,
+          _phoneCtrl.text.trim(),
+          ((String oId, String pId, String sig) {
+            if (!completer.isCompleted) {
+              completer.complete({
+                'orderId': oId,
+                'paymentId': pId,
+                'signature': sig,
+              });
+            }
+          }).toJS,
+          ((String err) {
+            if (!completer.isCompleted) completer.completeError(err);
+          }).toJS,
+        );
+        final res = await completer.future;
+        await ApiService.verifyPayment(
+          orderId: res['orderId']!,
+          paymentId: res['paymentId']!,
+          signature: res['signature']!,
+        );
+        paymentId = res['paymentId'];
+        paymentStatus = 'Paid';
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Payment cancelled/failed: $e')),
+          );
+          setState(() => _submitting = false);
+        }
+        return;
+      }
+    }
 
     try {
       final order = await ApiService.placeOrder(
@@ -99,6 +157,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         latitude: _selectedLocation.latitude,
         longitude: _selectedLocation.longitude,
         paymentMethod: _paymentMethod,
+        paymentStatus: paymentStatus,
+        paymentId: paymentId,
         items: widget.cartState.items,
       );
       orderId = order['id'] as int?;
@@ -308,6 +368,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 8),
+                  RadioListTile<String>(
+                    value: 'Razorpay (UPI / Cards / NetBanking)',
+                    groupValue: _paymentMethod,
+                    title: const Text('Razorpay (UPI / Cards / NetBanking)'),
+                    onChanged: (val) => setState(() => _paymentMethod = val!),
+                  ),
                   RadioListTile<String>(
                     value: 'Cash on Delivery',
                     groupValue: _paymentMethod,

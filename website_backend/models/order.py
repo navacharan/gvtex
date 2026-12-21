@@ -16,6 +16,8 @@ class Order(Base):
     latitude = Column(Float, nullable=True)
     longitude = Column(Float, nullable=True)
     payment_method = Column(String(64), nullable=False)
+    payment_status = Column(String(32), nullable=False, default="Unpaid")
+    payment_id = Column(String(80), nullable=True)
     subtotal = Column(Float, nullable=False)
     delivery_fee = Column(Float, nullable=False)
     grand_total = Column(Float, nullable=False)
