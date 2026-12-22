@@ -287,4 +287,36 @@ class ApiService {
     final data = jsonDecode(res.body) as Map<String, dynamic>;
     return data['reply'] as String? ?? 'Sorry, please try again.';
   }
+
+  static Future<Map<String, dynamic>> fetchRewards(String phone) async {
+    final res = await http.get(
+      Uri.parse('$baseUrl/api/rewards/$phone'),
+      headers: _headers,
+    );
+    if (res.statusCode != 200) {
+      throw Exception('Failed to load rewards (${res.statusCode})');
+    }
+    return jsonDecode(res.body) as Map<String, dynamic>;
+  }
+
+  static Future<Map<String, dynamic>> redeemReward({
+    required String phone,
+    required int pointsCost,
+    required String couponTitle,
+  }) async {
+    final res = await http.post(
+      Uri.parse('$baseUrl/api/rewards/redeem'),
+      headers: _headers,
+      body: jsonEncode({
+        'phone': phone,
+        'points_cost': pointsCost,
+        'coupon_title': couponTitle,
+      }),
+    );
+    if (res.statusCode != 200) {
+      final err = jsonDecode(res.body);
+      throw Exception(err['detail'] ?? 'Redeem failed');
+    }
+    return jsonDecode(res.body) as Map<String, dynamic>;
+  }
 }

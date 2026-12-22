@@ -19,8 +19,6 @@ class OrderCreate(BaseModel):
     address: str
     city: str
     pincode: str
-    latitude: Optional[float] = None
-    longitude: Optional[float] = None
     payment_method: str
     payment_status: str = "Unpaid"
     payment_id: Optional[str] = None
@@ -41,8 +39,6 @@ class OrderOut(BaseModel):
     address: str
     city: str
     pincode: str
-    latitude: Optional[float] = None
-    longitude: Optional[float] = None
     payment_method: str
     payment_status: str = "Unpaid"
     payment_id: Optional[str] = None

@@ -1,5 +1,6 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../services/api_service.dart';
 import '../state/cart_state.dart';
 
@@ -68,16 +69,25 @@ class _LuxuryAuthModalState extends State<_LuxuryAuthModal> {
     final pass = _passCtrl.text;
     final name = _nameCtrl.text.trim();
 
-    if (_isRegister && name.length < 2) {
-      setState(() => _errorMsg = 'Please enter your full name');
+    if (_isRegister && (name.length < 2 || name.length > 11)) {
+      setState(() => _errorMsg = 'Name must be 2 to 11 letters');
       return;
     }
-    if (phone.length < 10) {
+    if (!RegExp(r'^\d{10}$').hasMatch(phone)) {
       setState(() => _errorMsg = 'Enter a valid 10-digit mobile number');
       return;
     }
-    if (pass.length < 4) {
-      setState(() => _errorMsg = 'Password must be at least 4 characters');
+    if (_isRegister) {
+      final hasUpper = RegExp(r'[A-Z]').hasMatch(pass);
+      final hasDigit = RegExp(r'\d').hasMatch(pass);
+      final hasSpecial = RegExp(r'[^A-Za-z0-9]').hasMatch(pass);
+      if (pass.length < 8 || !hasUpper || !hasDigit || !hasSpecial) {
+        setState(() => _errorMsg =
+            'Password must be 8+ chars with 1 uppercase, 1 number & 1 special char');
+        return;
+      }
+    } else if (pass.isEmpty) {
+      setState(() => _errorMsg = 'Please enter your password');
       return;
     }
 
@@ -264,8 +274,11 @@ class _LuxuryAuthModalState extends State<_LuxuryAuthModal> {
           if (_isRegister) ...[
             TextField(
               controller: _nameCtrl,
+              maxLength: 11,
+              inputFormatters: [LengthLimitingTextInputFormatter(11)],
               decoration: const InputDecoration(
-                labelText: 'Full Name',
+                labelText: 'Full Name (max 11 letters)',
+                counterText: '',
                 prefixIcon: Icon(Icons.person_outline),
               ),
             ),
@@ -274,8 +287,15 @@ class _LuxuryAuthModalState extends State<_LuxuryAuthModal> {
           TextField(
             controller: _phoneCtrl,
             keyboardType: TextInputType.phone,
+            maxLength: 10,
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(10),
+            ],
             decoration: const InputDecoration(
               labelText: 'Mobile Number',
+              prefixText: '+91 ',
+              counterText: '',
               prefixIcon: Icon(Icons.phone_outlined),
             ),
           ),

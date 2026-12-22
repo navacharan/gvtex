@@ -1,10 +1,6 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:js_interop';
 import 'package:flutter/material.dart';
-import 'package:flutter_map/flutter_map.dart';
-import 'package:http/http.dart' as http;
-import 'package:latlong2/latlong.dart';
 import '../services/api_service.dart';
 import '../state/cart_state.dart';
 import '../theme/app_theme.dart';
@@ -37,10 +33,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   final _cityCtrl = TextEditingController();
   final _pincodeCtrl = TextEditingController();
   String _paymentMethod = 'Cash on Delivery';
-  LatLng _selectedLocation = const LatLng(17.3850, 78.4867);
-  final MapController _mapController = MapController();
-  final TextEditingController _mapSearchCtrl = TextEditingController();
-  bool _searchingMap = false;
 
   @override
   void initState() {
@@ -60,44 +52,36 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     _addressCtrl.dispose();
     _cityCtrl.dispose();
     _pincodeCtrl.dispose();
-    _mapSearchCtrl.dispose();
     super.dispose();
   }
 
-  Future<void> _searchMapAddress() async {
-    final q = _mapSearchCtrl.text.trim();
-    if (q.isEmpty) return;
-    setState(() => _searchingMap = true);
-    try {
-      final uri = Uri.parse(
-        'https://nominatim.openstreetmap.org/search?q=${Uri.encodeComponent(q)}&format=json&limit=1',
-      );
-      final res = await http.get(uri, headers: {'User-Agent': 'gvtex-app/1.0'});
-      if (res.statusCode == 200) {
-        final List data = jsonDecode(res.body) as List;
-        if (data.isNotEmpty) {
-          final lat = double.parse(data[0]['lat'] as String);
-          final lon = double.parse(data[0]['lon'] as String);
-          final next = LatLng(lat, lon);
-          setState(() => _selectedLocation = next);
-          _mapController.move(next, 15);
-        } else if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Address not found on map')),
-          );
-        }
-      }
-    } catch (_) {}
-    if (mounted) setState(() => _searchingMap = false);
-  }
-
   bool _submitting = false;
+
+  ({double fee, String days}) _deliveryInfo() {
+    final p = _pincodeCtrl.text.trim();
+    final sub = widget.cartState.subtotal;
+    if (p.startsWith('51') || p.startsWith('52') || p.startsWith('53')) {
+      return (fee: sub >= 999 ? 0.0 : 40.0, days: '2–3 business days');
+    }
+    if (p.startsWith('50') ||
+        p.startsWith('56') ||
+        p.startsWith('60') ||
+        p.startsWith('61') ||
+        p.startsWith('62') ||
+        p.startsWith('63') ||
+        p.startsWith('64')) {
+      return (fee: sub >= 999 ? 0.0 : 60.0, days: '4–5 business days');
+    }
+    return (fee: sub >= 999 ? 0.0 : 90.0, days: '6–7 business days');
+  }
 
   Future<void> _placeOrder() async {
     if (!_formKey.currentState!.validate() || _submitting) return;
     setState(() => _submitting = true);
 
-    final total = widget.cartState.grandTotal.toStringAsFixed(0);
+    final info = _deliveryInfo();
+    final payable = widget.cartState.subtotal + info.fee;
+    final total = payable.toStringAsFixed(0);
     final customerName = _nameCtrl.text.trim();
     int? orderId;
     String paymentStatus = 'Unpaid';
@@ -105,8 +89,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
     if (_paymentMethod == 'Razorpay (UPI / Cards / NetBanking)') {
       try {
-        final rzpOrder =
-            await ApiService.createPaymentOrder(widget.cartState.grandTotal);
+        final rzpOrder = await ApiService.createPaymentOrder(payable);
         final completer = Completer<Map<String, String>>();
         _openGvtexRazorpay(
           rzpOrder['key_id'] as String,
@@ -154,8 +137,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         address: _addressCtrl.text.trim(),
         city: _cityCtrl.text.trim(),
         pincode: _pincodeCtrl.text.trim(),
-        latitude: _selectedLocation.latitude,
-        longitude: _selectedLocation.longitude,
         paymentMethod: _paymentMethod,
         paymentStatus: paymentStatus,
         paymentId: paymentId,
@@ -276,6 +257,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         child: TextFormField(
                           controller: _pincodeCtrl,
                           keyboardType: TextInputType.number,
+                          onChanged: (_) => setState(() {}),
                           decoration: const InputDecoration(
                             labelText: 'Pincode',
                           ),
@@ -285,82 +267,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         ),
                       ),
                     ],
-                  ),
-                  const SizedBox(height: 18),
-                  const Text(
-                    'Pin Delivery Location (Search or Tap Map)',
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: _mapSearchCtrl,
-                          onSubmitted: (_) => _searchMapAddress(),
-                          decoration: const InputDecoration(
-                            hintText: 'Search area, street, or pincode...',
-                            prefixIcon: Icon(Icons.search),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      ElevatedButton(
-                        onPressed: _searchingMap ? null : _searchMapAddress,
-                        child: _searchingMap
-                            ? const SizedBox(
-                                width: 16,
-                                height: 16,
-                                child:
-                                    CircularProgressIndicator(strokeWidth: 2),
-                              )
-                            : const Text('Find'),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: SizedBox(
-                      height: 220,
-                      child: FlutterMap(
-                        mapController: _mapController,
-                        options: MapOptions(
-                          initialCenter: _selectedLocation,
-                          initialZoom: 13,
-                          onTap: (_, latLng) {
-                            setState(() => _selectedLocation = latLng);
-                          },
-                        ),
-                        children: [
-                          TileLayer(
-                            urlTemplate:
-                                'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                            userAgentPackageName: 'com.gvtex.frontend',
-                          ),
-                          MarkerLayer(
-                            markers: [
-                              Marker(
-                                point: _selectedLocation,
-                                width: 40,
-                                height: 40,
-                                child: const Icon(
-                                  Icons.location_pin,
-                                  color: Colors.redAccent,
-                                  size: 40,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Selected Pin: ${_selectedLocation.latitude.toStringAsFixed(5)}, ${_selectedLocation.longitude.toStringAsFixed(5)}',
-                    style: const TextStyle(
-                        fontSize: 12, color: AppTheme.textSecondary),
                   ),
                   const SizedBox(height: 22),
                   const Text(
@@ -390,13 +296,48 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
+                      const Text('Estimated Delivery',
+                          style: TextStyle(fontSize: 14)),
+                      Text(
+                        _deliveryInfo().days,
+                        style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: AppTheme.accent),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text('Delivery Fee',
+                          style: TextStyle(fontSize: 14)),
+                      Text(
+                        _deliveryInfo().fee == 0
+                            ? 'FREE'
+                            : '₹${_deliveryInfo().fee.toStringAsFixed(0)}',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: _deliveryInfo().fee == 0
+                              ? AppTheme.success
+                              : AppTheme.textPrimary,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
                       const Text(
                         'Payable Amount',
                         style: TextStyle(
                             fontSize: 16, fontWeight: FontWeight.w700),
                       ),
                       Text(
-                        '₹${widget.cartState.grandTotal.toStringAsFixed(0)}',
+                        '₹${(widget.cartState.subtotal + _deliveryInfo().fee).toStringAsFixed(0)}',
                         style: const TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.w800,

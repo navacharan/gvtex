@@ -343,17 +343,86 @@ class GvtexHeader extends StatelessWidget implements PreferredSizeWidget {
                   animation: cartState,
                   builder: (context, _) {
                     if (cartState.isLoggedIn) {
-                      return TextButton.icon(
-                        onPressed: () => cartState.logout(),
-                        icon: const Icon(Icons.person, color: _gold, size: 18),
-                        label: Text(
-                          'Hi, ${cartState.customerName}',
-                          style: const TextStyle(
-                            color: _maroon,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 13,
+                      final fullName = cartState.customerName ?? '';
+                      final shortName = fullName.length > 5
+                          ? '${fullName.substring(0, 5)}...'
+                          : fullName;
+                      return Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.person, color: _gold, size: 18),
+                          const SizedBox(width: 4),
+                          InkWell(
+                            onTap: () {
+                              showDialog(
+                                context: context,
+                                builder: (ctx) => AlertDialog(
+                                  title: const Text('Account'),
+                                  content: Text(
+                                      'Signed in as: $fullName\nMobile: +91 ${cartState.customerPhone ?? ''}'),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () => Navigator.pop(ctx),
+                                      child: const Text('Close'),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                            child: Text(
+                              'Hi, $shortName',
+                              style: const TextStyle(
+                                color: _maroon,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 13.5,
+                              ),
+                            ),
                           ),
-                        ),
+                          IconButton(
+                            tooltip: 'Logout',
+                            icon: const Icon(Icons.logout_rounded,
+                                color: _maroon, size: 19),
+                            onPressed: () {
+                              showDialog(
+                                context: context,
+                                barrierDismissible: true,
+                                builder: (ctx) => AlertDialog(
+                                  shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(16)),
+                                  icon: const Icon(Icons.logout_rounded,
+                                      color: _maroon, size: 36),
+                                  title: const Text(
+                                    'Confirm Logout',
+                                    style:
+                                        TextStyle(fontWeight: FontWeight.w800),
+                                  ),
+                                  content: const Text(
+                                    'Are you sure you want to log out of your account?',
+                                    textAlign: TextAlign.center,
+                                  ),
+                                  actionsAlignment: MainAxisAlignment.center,
+                                  actions: [
+                                    OutlinedButton(
+                                      onPressed: () => Navigator.pop(ctx),
+                                      child: const Text('No, Stay Logged In'),
+                                    ),
+                                    ElevatedButton(
+                                      onPressed: () {
+                                        Navigator.pop(ctx);
+                                        cartState.logout();
+                                      },
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: _maroon,
+                                        foregroundColor: Colors.white,
+                                      ),
+                                      child: const Text('Yes, Logout'),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
+                        ],
                       );
                     }
                     return TextButton.icon(
@@ -378,7 +447,8 @@ class GvtexHeader extends StatelessWidget implements PreferredSizeWidget {
                   onPressed: () {
                     Navigator.of(context).push(
                       MaterialPageRoute(
-                          builder: (_) => const TrackOrderScreen()),
+                          builder: (_) =>
+                              TrackOrderScreen(cartState: cartState)),
                     );
                   },
                   tooltip: 'Track Order',

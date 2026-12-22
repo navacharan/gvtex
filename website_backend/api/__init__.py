@@ -7,6 +7,7 @@ from api.categories import router as categories_router
 from api.payments import router as payments_router
 from api.favorites import router as favorites_router
 from api.chat import router as chat_router
+from api.rewards import router as rewards_router
 
 __all__ = [
     "products_router",
@@ -18,4 +19,5 @@ __all__ = [
     "payments_router",
     "favorites_router",
     "chat_router",
+    "rewards_router",
 ]

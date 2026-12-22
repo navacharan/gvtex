@@ -14,6 +14,7 @@ from api import (
     products_router,
     favorites_router,
     chat_router,
+    rewards_router,
 )
 from database import Base, SessionLocal, engine, ensure_database_exists
 from seed import seed_products
@@ -54,3 +55,4 @@ app.include_router(categories_router)
 app.include_router(payments_router)
 app.include_router(favorites_router)
 app.include_router(chat_router)
+app.include_router(rewards_router)

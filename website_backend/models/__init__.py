@@ -4,6 +4,7 @@ from models.order import Order, OrderItem
 from models.customer import Customer
 from models.category import Category
 from models.favorite import Favorite
+from models.reward import RewardAccount, RewardTransaction
 
 __all__ = [
     "Product",
@@ -13,4 +14,6 @@ __all__ = [
     "Customer",
     "Category",
     "Favorite",
+    "RewardAccount",
+    "RewardTransaction",
 ]

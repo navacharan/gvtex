@@ -13,8 +13,6 @@ class Order(Base):
     address = Column(Text, nullable=False)
     city = Column(String(80), nullable=False)
     pincode = Column(String(16), nullable=False)
-    latitude = Column(Float, nullable=True)
-    longitude = Column(Float, nullable=True)
     payment_method = Column(String(64), nullable=False)
     payment_status = Column(String(32), nullable=False, default="Unpaid")
     payment_id = Column(String(80), nullable=True)

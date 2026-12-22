@@ -12,13 +12,14 @@ from models.product import Product
 router = APIRouter(prefix="/api/chat", tags=["Chatbot"])
 
 SHOP_INFO = (
-    "Shop: gvtex — Quality Textiles & Handlooms\n"
+    "Business: GVTex — Quality Textiles & Handlooms\n"
     "Address: Shop No 186, MGC Market, Near Boys High School, Chirala, Bapatla District, Andhra Pradesh - 523155\n"
-    "Phone / WhatsApp: +91 8297610921\n"
+    "Call: +91 8297610921 / +91 9291759532 | WhatsApp: +91 6300868164\n"
     "Hours: Open Daily 9:30 AM – 9:30 PM\n"
-    "Free Delivery: Orders above ₹999 (otherwise ₹60)\n"
-    "Sizes: Bedsheets (6x4, 6x5, 6x6, 7x7, 9x9), Bed Covers (up to 6x6), Towels (30x60, 36x72)\n"
-    "Sourcing: Towels from Erode, Bedsheets from Panipat, Pillows by Moonlight, Lungies & Kerchiefs from Tamil Nadu (Sangumark/Shangumark), plus Marriage Items (Dhoti, Velvet Shawl, Wedding Ceremony Screen / Tera Chapalu)."
+    "Delivery Time: AP (2–3 business days), TS/KA/TN (4–5 business days), Rest of India (6–7 business days).\n"
+    "Delivery Fee: FREE delivery on orders above ₹999. Below ₹999: ₹40 (AP), ₹60 (TS/KA/TN), ₹90 (Rest of India).\n"
+    "Payments: Razorpay (UPI, Cards, NetBanking, Wallets) and Cash on Delivery (COD).\n"
+    "Order Tracking: Customers can track orders using their registered 10-digit mobile number on the Track Order page or by typing their 10-digit number here."
 )
 
 
@@ -29,7 +30,7 @@ class ChatRequest(BaseModel):
 def _rule_based_reply(msg: str, db: Session) -> str:
     q = msg.lower().strip()
 
-    # Check if user typed a 10-digit phone or order ID
+    # 1. Phone number -> Live Order Lookup
     phone_match = re.search(r"\b\d{10}\b", q)
     if phone_match:
         phone = phone_match.group(0)
@@ -41,38 +42,144 @@ def _rule_based_reply(msg: str, db: Session) -> str:
         )
         if orders:
             latest = orders[0]
-            return f"Order #{latest.id} for {phone} is currently: {latest.status} (Total: ₹{latest.grand_total:.0f}, Payment: {latest.payment_status})."
-        return f"No orders found for phone {phone}."
+            return (
+                f"Order #{latest.id} for {phone} is currently: {latest.status} "
+                f"(Total: ₹{latest.grand_total:.0f}, Payment: {latest.payment_status or 'Unpaid'})."
+            )
+        return f"No orders found for mobile number {phone}."
 
-    if any(w in q for w in ["address", "location", "where", "chirala", "shop"]):
-        return "Our showroom is at Shop No 186, MGC Market, Near Boys High School, Chirala, Bapatla District, Andhra Pradesh - 523155. Open daily 9:30 AM – 9:30 PM."
+    # 2. Order Tracking Intent
+    if any(
+        k in q
+        for k in [
+            "track",
+            "where is my order",
+            "where is my parcel",
+            "order status",
+            "has my order",
+            "shipped",
+            "parcel",
+        ]
+    ):
+        return (
+            "You can track your GVTex order using your registered 10-digit mobile number "
+            "on the Track Order page (truck icon in the header), or type your 10-digit mobile number here."
+        )
 
-    if any(w in q for w in ["phone", "contact", "whatsapp", "call", "number"]):
-        return "You can call or WhatsApp us at +91 8297610921 (9:30 AM – 9:30 PM)."
+    # 3. Delivery Time Intent
+    if any(
+        k in q
+        for k in [
+            "delivery time",
+            "how many days",
+            "when will",
+            "arrive",
+            "expect delivery",
+            "days does delivery",
+        ]
+    ):
+        return (
+            "Estimated delivery time depends on your pincode: "
+            "Andhra Pradesh (2–3 business days), TS/KA/TN (4–5 business days), "
+            "and Rest of India (6–7 business days)."
+        )
 
-    if any(w in q for w in ["delivery", "shipping", "free"]):
-        return "We offer FREE delivery on all orders above ₹999! For orders below ₹999, delivery is ₹60."
+    # 4. Free Delivery / Shipping Fee Intent
+    if any(
+        k in q
+        for k in [
+            "free delivery",
+            "is delivery free",
+            "delivery charge",
+            "shipping charge",
+            "shipping fee",
+            "delivery fee",
+        ]
+    ):
+        return (
+            "Yes! We offer FREE delivery on orders above ₹999. "
+            "For orders below ₹999, delivery is ₹40 in AP, ₹60 in TS/KA/TN, and ₹90 for the rest of India."
+        )
 
-    if any(w in q for w in ["bedsheet", "bed cover", "size"]):
-        return "Bedsheets are available in 6x4, 6x5, 6x6, 7x7, and 9x9 sizes (with or without pillow covers). Bed Covers are available up to 6x6, and Towels in 30x60 and 36x72."
+    # 5. Payment Methods Intent
+    if any(
+        k in q
+        for k in [
+            "payment",
+            "pay",
+            "cod",
+            "cash on delivery",
+            "upi",
+            "razorpay",
+            "card",
+        ]
+    ):
+        return (
+            "We accept Razorpay (UPI, Credit/Debit Cards, NetBanking, Wallets) "
+            "and Cash on Delivery (COD)."
+        )
 
-    # Search live products
+    # 6. Shop Address & Contact Intent
+    if any(
+        k in q
+        for k in [
+            "address",
+            "chirala",
+            "showroom",
+            "phone",
+            "contact",
+            "whatsapp",
+            "number",
+            "hours",
+        ]
+    ):
+        return (
+            "Our showroom is at Shop No 186, MGC Market, Near Boys High School, "
+            "Chirala, Bapatla District, Andhra Pradesh - 523155 (Open 9:30 AM – 9:30 PM). "
+            "Call: +91 8297610921 / +91 9291759532 | WhatsApp: +91 6300868164."
+        )
+
+    # 7. Product & Recommendation Lookup from Live DB
     products = db.query(Product).all()
+    if any(
+        k in q
+        for k in [
+            "recommend",
+            "what products",
+            "what do you sell",
+            "sell",
+            "catalog",
+            "all products",
+        ]
+    ):
+        lines = [
+            f"• {p.name} ({p.category}) — ₹{p.price:.0f}"
+            for p in products[:5]
+        ]
+        return "Here are some popular GVTex products:\n" + "\n".join(lines)
+
+    words = [w for w in re.findall(r"[a-z]+", q) if len(w) > 2]
     matches = [
         p
         for p in products
-        if any(word in p.name.lower() or word in p.category.lower() for word in q.split() if len(word) > 2)
+        if any(
+            w in p.name.lower()
+            or w in p.category.lower()
+            or w in p.description.lower()
+            for w in words
+        )
     ]
     if matches:
-        lines = [f"• {p.name} ({p.category}) — ₹{p.price:.0f}" for p in matches[:5]]
+        lines = [
+            f"• {p.name} ({p.category}) — ₹{p.price:.0f} | Sizes: {', '.join(p.sizes)}"
+            for p in matches[:5]
+        ]
         return "Here is what we have in stock:\n" + "\n".join(lines)
 
     return (
-        "Welcome to gvtex! Ask me about:\n"
-        "• Product prices (Blankets, Towels, Bedsheets, Lungies, Kerchiefs, Marriage Items)\n"
-        "• Sizes (Bedsheets 6x4–9x9, Towels 30x60 & 36x72)\n"
-        "• Order tracking (send your 10-digit phone number)\n"
-        "• Shop address & WhatsApp (+91 8297610921)"
+        "I can help you with GVTex products, prices, sizes, delivery time, "
+        "free delivery (₹999+), payment methods, or order tracking. "
+        "What would you like to know?"
     )
 
 
@@ -86,14 +193,15 @@ def chat(payload: ChatRequest, db: Session = Depends(get_db)):
         try:
             products = db.query(Product).limit(25).all()
             catalog = "\n".join(
-                f"- {p.name} ({p.category}): ₹{p.price:.0f}, {p.unit}, {p.fabric}"
+                f"- {p.name} ({p.category}): ₹{p.price:.0f}, {p.unit}, Sizes: {', '.join(p.sizes)}"
                 for p in products
             )
             prompt = (
-                f"You are the helpful shopping assistant for gvtex.\n{SHOP_INFO}\n\n"
+                f"You are GVTex Assistant. Answer ONLY the exact question asked, concisely and politely. "
+                f"Never repeat a welcome greeting. Never invent prices or order statuses.\n\n"
+                f"{SHOP_INFO}\n\n"
                 f"Live Catalog:\n{catalog}\n\n"
-                f"Customer question: {payload.message}\n"
-                f"Reply concisely and politely."
+                f"Customer question: {payload.message}"
             )
             req_body = json.dumps({
                 "contents": [{"parts": [{"text": prompt}]}]
