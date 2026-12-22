@@ -13,7 +13,9 @@ DB_NAME = os.getenv("GVTEX_DB_NAME", "gvtex")
 
 
 def ensure_database_exists() -> None:
-    """Create the gvtex database in PostgreSQL if it does not exist yet."""
+    """Create the gvtex database in PostgreSQL if it does not exist yet (local only)."""
+    if os.getenv("DATABASE_URL"):
+        return
     conn = psycopg2.connect(
         host=DB_HOST,
         port=DB_PORT,
@@ -30,10 +32,13 @@ def ensure_database_exists() -> None:
     conn.close()
 
 
-DATABASE_URL = (
+DATABASE_URL = os.getenv(
+    "DATABASE_URL",
     f"postgresql+psycopg2://{DB_USER}:{quote_plus(DB_PASSWORD)}"
-    f"@{DB_HOST}:{DB_PORT}/{DB_NAME}"
+    f"@{DB_HOST}:{DB_PORT}/{DB_NAME}",
 )
+if DATABASE_URL.startswith("postgres://"):
+    DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql+psycopg2://", 1)
 
 engine = create_engine(DATABASE_URL, pool_pre_ping=True)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
